@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analise — סוכני AI פיננסיים</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--accent:#58a6ff;--green:#3fb950;--yellow:#d29922;--red:#f85149;--text:#e6edf3;--muted:#8b949e;--info:#388bfd22;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;direction:rtl;}
+header{background:var(--card);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;gap:16px;}
+header h1{font-size:1.4rem;font-weight:700;color:var(--accent);}
+header .sub{color:var(--muted);font-size:.85rem;}
+.badge{background:#1f6feb33;color:var(--accent);border:1px solid #1f6feb66;padding:2px 10px;border-radius:12px;font-size:.75rem;}
+.container{max-width:1200px;margin:0 auto;padding:24px 32px;}
+
+/* Agent cards */
+.agent-info{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;}
+.info-card h3{font-size:.9rem;color:var(--accent);margin-bottom:6px;}
+.info-card p{font-size:.82rem;color:var(--muted);line-height:1.5;margin-bottom:8px;}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.op-tag{background:#21262d;border:1px solid var(--border);padding:3px 10px;border-radius:12px;font-size:.75rem;color:var(--text);}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--border);padding-bottom:0;}
+.tab-btn{padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);cursor:pointer;font-size:.9rem;font-weight:500;transition:all .2s;margin-bottom:-1px;}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-btn:hover:not(.active){color:var(--text);}
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* Sub tabs */
+.sub-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+.sub-tab{padding:6px 14px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-size:.82rem;font-weight:500;transition:all .2s;}
+.sub-tab.active{background:#1f6feb22;border-color:var(--accent);color:var(--accent);}
+.sub-panel{display:none;}
+.sub-panel.active{display:block;}
+
+/* Logic box */
+.logic-toggle{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:.82rem;color:var(--muted);margin-bottom:16px;width:fit-content;transition:all .2s;}
+.logic-toggle:hover{border-color:var(--accent);color:var(--accent);}
+.logic-box{background:#0d1117;border:1px solid #30363d;border-right:3px solid var(--accent);border-radius:6px;padding:16px;margin-bottom:18px;display:none;line-height:1.7;font-size:.84rem;}
+.logic-box.open{display:block;}
+.logic-box h4{color:var(--accent);font-size:.88rem;margin-bottom:8px;}
+.logic-box ul{padding-right:18px;}
+.logic-box li{margin:5px 0;color:var(--muted);}
+.logic-box li strong{color:var(--text);}
+.logic-box .formula{background:#21262d;padding:8px 12px;border-radius:4px;font-family:monospace;font-size:.82rem;margin:8px 0;color:#79c0ff;}
+.logic-box .options-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.logic-box .opt{background:#161b22;border:1px solid var(--border);border-radius:4px;padding:8px 10px;}
+.logic-box .opt-name{color:var(--accent);font-size:.8rem;font-weight:600;margin-bottom:3px;}
+.logic-box .opt-desc{color:var(--muted);font-size:.78rem;line-height:1.4;}
+
+/* Form */
+.section-title{font-size:1rem;font-weight:600;color:var(--text);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:.8rem;color:var(--text);font-weight:600;}
+.hint{font-size:.75rem;color:var(--muted);margin-top:2px;line-height:1.4;}
+input,select,textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-size:.88rem;font-family:inherit;transition:border-color .2s;direction:ltr;text-align:left;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);}
+textarea{resize:vertical;min-height:90px;direction:rtl;text-align:right;}
+textarea.ltr{direction:ltr;text-align:left;}
+select{direction:rtl;text-align:right;}
+
+/* Option hint below select */
+.select-hint{margin-top:4px;font-size:.75rem;color:#388bfd;background:#1f6feb11;border:1px solid #1f6feb33;border-radius:4px;padding:4px 8px;display:none;}
+.select-hint.show{display:block;}
+
+/* Buttons */
+.btn{padding:10px 20px;border-radius:6px;border:none;cursor:pointer;font-size:.88rem;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all .2s;}
+.btn-primary{background:#1f6feb;color:#fff;}
+.btn-primary:hover{background:#388bfd;}
+.btn-secondary{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+.btn-actions{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;}
+
+/* Result */
+.result-box{margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.result-header{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.result-header span{font-size:.8rem;color:var(--muted);}
+.result-body{padding:20px;line-height:1.7;font-size:.88rem;max-height:680px;overflow-y:auto;direction:ltr;text-align:left;}
+.result-body h1,.result-body h2,.result-body h3{color:var(--accent);margin:14px 0 7px;}
+.result-body h1{font-size:1.2rem;} .result-body h2{font-size:1rem;} .result-body h3{font-size:.9rem;color:var(--text);}
+.result-body table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.82rem;}
+.result-body th{background:#21262d;padding:8px 12px;text-align:left;color:var(--muted);font-weight:600;border:1px solid var(--border);}
+.result-body td{padding:7px 12px;border:1px solid var(--border);}
+.result-body tr:nth-child(even) td{background:#161b2280;}
+.result-body code{background:#21262d;padding:2px 6px;border-radius:4px;font-family:monospace;font-size:.82rem;}
+.result-body pre{background:#21262d;padding:12px;border-radius:6px;overflow-x:auto;margin:8px 0;}
+.result-body ul,.result-body ol{padding-left:20px;margin:8px 0;}
+.result-body li{margin:4px 0;}
+.loading{display:flex;align-items:center;gap:10px;padding:24px;color:var(--muted);}
+.spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status-err{color:var(--red);}
+.status-ok{color:var(--green);}
+@media(max-width:700px){.agent-info{grid-template-columns:1fr;}.form-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:1.5rem">📊</div>
+  <h1>Analise</h1>
+  <span class="sub">לוח בקרה — סוכני ניתוח פיננסי מבוססי AI</span>
+  <div class="badge">3 סוכנים פעילים</div>
+</header>
+
+<div class="container">
+
+  <!-- כרטיסי סוכנים -->
+  <div class="agent-info">
+    <div class="info-card">
+      <h3>🏗️ בונה מודלים (Model Builder)</h3>
+      <p>בונה מודלים פיננסיים מקצועיים ברמת בנקאי השקעות — DCF, LBO, חברות דומות, 3 דוחות ואבחון שגיאות.</p>
+      <div class="ops">
+        <span class="op-tag">DCF</span><span class="op-tag">LBO</span>
+        <span class="op-tag">Comps</span><span class="op-tag">3 דוחות</span><span class="op-tag">אבחון</span>
+      </div>
+    </div>
+    <div class="info-card">
+      <h3>📋 בוחן הערכות שווי (Valuation Reviewer)</h3>
+      <p>סוקר חבילות GP, מבצע תיאום NAV, מכין דוחות LP ומריץ ניתוחי רגישות.</p>
+      <div class="ops">
+        <span class="op-tag">סקירת GP</span><span class="op-tag">תיאום NAV</span>
+        <span class="op-tag">דוחות LP</span><span class="op-tag">רגישות</span>
+      </div>
+    </div>
+    <div class="info-card" style="border-color:#388bfd66;background:#1f6feb11">
+      <h3 style="color:#ffa657">🔎 ניתוח מניה — 3 סוכנים</h3>
+      <p style="font-size:.82rem;color:var(--muted)">הזן טיקר ואת 3 הסוכנים ירוצו במקביל — DCF + הערכת שווי + ביקורת דוחות.</p>
+      <div class="ops"><span class="op-tag">DCF</span><span class="op-tag">Valuation</span><span class="op-tag">Ratios</span><span class="op-tag">מקביל</span></div>
+    </div>
+    <div class="info-card">
+      <h3>🔍 מבקר דוחות (Statement Auditor)</h3>
+      <p>מבקר דוחות כספיים, מאמת מבנה, מאתר פערים (breaks), מחשב יחסים ובוחן דוחות LP לפני הפצה.</p>
+      <div class="ops">
+        <span class="op-tag">ביקורת</span><span class="op-tag">אימות</span>
+        <span class="op-tag">פערים</span><span class="op-tag">יחסים</span><span class="op-tag">ביקורת LP</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- טאבים ראשיים -->
+  <div class="tabs">
+    <button class="tab-btn" onclick="switchTab('stock')">🔎 ניתוח מניה</button>
+    <button class="tab-btn active" onclick="switchTab('mb')">🏗️ בונה מודלים</button>
+    <button class="tab-btn" onclick="switchTab('vr')">📋 בוחן הערכות שווי</button>
+    <button class="tab-btn" onclick="switchTab('sa')">🔍 מבקר דוחות</button>
+  </div>
+
+
+  <!-- STOCK ANALYSIS PANEL -->
+  <div class="panel" id="panel-stock">
+    <div class="section-title"><div class="dot" style="background:#ffa657"></div>ניתוח מניה — 3 סוכנים במקביל</div>
+
+    <div class="logic-toggle" onclick="toggleLogic('stock-logic')">⚙️ איך עובד ניתוח המניה? לחץ להסבר מלא</div>
+    <div class="logic-box" id="stock-logic">
+      <h4>3 סוכנים רצים במקביל על אותה מניה:</h4>
+      <ul>
+        <li><strong>🏗️ בונה מודלים (DCF):</strong> בנה מודל DCF ריאליסטי לפי נתונים פיננסיים ידועים, כולל תחזיות, ערך שווי ומחיר מניה משוקלל.</li>
+        <li><strong>📋 בוחן הערכות שווי:</strong> השווה מכפילים מול חברות דומות (EV/EBITDA, P/E, EV/Revenue). האם המניה זולה / יקרה / הוגנת?</li>
+        <li><strong>🔍 מבקר דוחות:</strong> ניתח יחסים פיננסיים, סמן ירוק/צהוב/אדום, זהה דגלים אדומים.</li>
+      </ul>
+      <ul>
+        <li><strong>⚡ במקביל:</strong> כל 3 הסוכנים רצים בו-זמנית (asyncio.gather) — התוצאות מגיעות ב-~60 שניות.</li>
+        <li><strong>הגבלה:</strong> הסוכנים מסתמכים על ידע Claude (עד אוגוסט 2025). לנתונים עדכניים — הוסף נתונים ידנית.</li>
+      </ul>
+    </div>
+
+    <div class="form-grid" style="max-width:500px">
+      <div class="form-group">
+        <label>טיקר מניה (Ticker Symbol)</label>
+        <input id="stock-ticker" value="AAPL" dir="ltr" placeholder="לדוג: AAPL, MSFT, TSLA, NVDA"/>
+        <span class="hint">סימול המניה בבורסה. לחברות ישראליות: TEVA, NICE, CHECK</span>
+      </div>
+      <div class="form-group">
+        <label>שם החברה (אופציונלי)</label>
+        <input id="stock-name" value="Apple Inc" dir="ltr" placeholder="לדוג: Apple Inc, Tesla Inc"/>
+        <span class="hint">אם ריק — ישתמש בטיקר. עם שם מלא הניתוח מדויק יותר</span>
+      </div>
+    </div>
+    <div class="btn-actions">
+      <button class="btn btn-primary" style="background:#e67000;font-size:1rem;padding:12px 28px" onclick="runStockAnalysis()">🔎 נתח מניה — 3 סוכנים</button>
+      <button class="btn btn-secondary" onclick="clearAllStock()">נקה הכל</button>
+    </div>
+
+    <!-- תוצאות -->
+    <div id="stock-loading" style="display:none" class="loading"><div class="spinner"></div><span>3 סוכנים רצים במקביל... עד 90 שניות</span></div>
+    <div id="stock-error"></div>
+
+    <div id="stock-results" style="display:none;margin-top:24px">
+      <div style="display:grid;gap:20px">
+        <!-- DCF -->
+        <div class="result-box">
+          <div class="result-header">
+            <span>🏗️ מודל DCF (Discounted Cash Flow)</span>
+            <button class="btn btn-secondary" style="padding:4px 10px;font-size:.75rem" onclick="copyEl('stock-dcf')">העתק</button>
+          </div>
+          <div class="result-body" id="stock-dcf"></div>
+        </div>
+        <!-- Valuation -->
+        <div class="result-box">
+          <div class="result-header">
+            <span>📋 הערכת שווי ומכפילים</span>
+            <button class="btn btn-secondary" style="padding:4px 10px;font-size:.75rem" onclick="copyEl('stock-val')">העתק</button>
+          </div>
+          <div class="result-body" id="stock-val"></div>
+        </div>
+        <!-- Audit -->
+        <div class="result-box">
+          <div class="result-header">
+            <span>🔍 ניתוח יחסים פיננסיים</span>
+            <button class="btn btn-secondary" style="padding:4px 10px;font-size:.75rem" onclick="copyEl('stock-audit')">העתק</button>
+          </div>
+          <div class="result-body" id="stock-audit"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ═══════════════════════════════════════════════
+       בונה מודלים (MODEL BUILDER)
+  ═══════════════════════════════════════════════ -->
+  <div class="panel active" id="panel-mb">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="switchSub('mb','dcf')">מודל DCF</button>
+      <button class="sub-tab" onclick="switchSub('mb','lbo')">מודל LBO</button>
+      <button class="sub-tab" onclick="switchSub('mb','comps')">חברות דומות (Comps)</button>
+      <button class="sub-tab" onclick="switchSub('mb','3stmt')">מודל 3 דוחות</button>
+      <button class="sub-tab" onclick="switchSub('mb','debug')">אבחון / ביקורת מודל</button>
+    </div>
+
+    <!-- DCF -->
+    <div class="sub-panel active" id="mb-dcf">
+      <div class="section-title"><div class="dot"></div>מודל תזרים מזומנים מהוון (DCF — Discounted Cash Flow)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('dcf-logic')">⚙️ איך עובד מודל DCF? לחץ להסבר מלא</div>
+      <div class="logic-box" id="dcf-logic">
+        <h4>לוגיקת מודל DCF</h4>
+        <ul>
+          <li><strong>שלב 1 — תחזית תזרים:</strong> בונה תחזית הכנסות ו-EBITDA ל-5 שנים לפי קצבי הצמיחה שהזנת.</li>
+          <li><strong>שלב 2 — FCF (תזרים מזומנים חופשי):</strong> EBITDA פחות מסים, פחת (D&A), השקעות הון (Capex) ושינויי הון חוזר (NWC).</li>
+          <li><strong>שלב 3 — היוון:</strong> כל FCF עתידי מהוון בחזרה להיום לפי WACC (עלות הון).</li>
+          <li><strong>שלב 4 — ערך סופני (Terminal Value):</strong> אחרי שנה 5, ערך החברה לנצח — מחושב לפי נוסחת Gordon.</li>
+          <li><strong>שלב 5 — Enterprise Value:</strong> PV(FCFs) + PV(Terminal Value).</li>
+          <li><strong>שלב 6 — Equity Value:</strong> Enterprise Value פחות חוב נטו (Net Debt), חלקי מספר מניות = מחיר מניה.</li>
+        </ul>
+        <div class="formula">FCF = EBITDA - מסים - Capex - ΔNWC + D&A</div>
+        <div class="formula">Terminal Value = FCF₅ × (1 + TGR) ÷ (WACC - TGR)</div>
+        <ul>
+          <li><strong>טבלת רגישות (Sensitivity Table):</strong> מחשב טווח הערכות לפי שילובים שונים של WACC ו-TGR.</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>שם החברה</label>
+          <input id="dcf-company" value="Acme Corp" dir="ltr"/>
+        </div>
+        <div class="form-group">
+          <label>הכנסות שנה נוכחית ($מיליון)</label>
+          <input type="number" id="dcf-revenue" value="500"/>
+          <span class="hint">הכנסות שנת הבסיס שממנה מתחיל המודל</span>
+        </div>
+        <div class="form-group">
+          <label>קצבי צמיחה שנים 1–5 (%)</label>
+          <input id="dcf-growth" value="15,12,10,8,7" placeholder="לדוג׳: 15,12,10,8,7" dir="ltr"/>
+          <span class="hint">5 מספרים מופרדים בפסיק — קצב צמיחה שנתי לכל אחת מ-5 שנות התחזית</span>
+        </div>
+        <div class="form-group">
+          <label>שולי EBITDA שנים 1–5 (%)</label>
+          <input id="dcf-margins" value="22,23,24,25,25" placeholder="לדוג׳: 22,23,24,25,25" dir="ltr"/>
+          <span class="hint">EBITDA = רווח לפני ריבית, מסים, פחת והפחתות. 5 מספרים מופרדים בפסיק</span>
+        </div>
+        <div class="form-group">
+          <label>פחת % מהכנסות (D&A)</label>
+          <input type="number" id="dcf-da" value="3"/>
+          <span class="hint">D&A = Depreciation & Amortization. מתווסף בחזרה ל-FCF כי אינו הוצאה במזומן</span>
+        </div>
+        <div class="form-group">
+          <label>השקעות הון % מהכנסות (Capex)</label>
+          <input type="number" id="dcf-capex" value="4"/>
+          <span class="hint">Capital Expenditures — השקעות בנכסים קבועים. מפחית מה-FCF</span>
+        </div>
+        <div class="form-group">
+          <label>שינוי הון חוזר % מהכנסות (NWC)</label>
+          <input type="number" id="dcf-nwc" value="1.5"/>
+          <span class="hint">Net Working Capital — ככל שהחברה גדלה היא צורכת יותר הון חוזר</span>
+        </div>
+        <div class="form-group">
+          <label>שיעור מס (%)</label>
+          <input type="number" id="dcf-tax" value="25"/>
+          <span class="hint">שיעור מס אפקטיבי על EBIT. מקטין את ה-FCF</span>
+        </div>
+        <div class="form-group">
+          <label>עלות הון ממוצעת (WACC %)</label>
+          <input type="number" id="dcf-wacc" value="10"/>
+          <span class="hint">Weighted Average Cost of Capital — שיעור ההיוון. גבוה יותר = ערך נמוך יותר. לרוב 8%–14%</span>
+        </div>
+        <div class="form-group">
+          <label>קצב צמיחה סופני (TGR %)</label>
+          <input type="number" id="dcf-tgr" value="2.5"/>
+          <span class="hint">Terminal Growth Rate — קצב שגדלה החברה לנצח. לרוב 2%–3% (קרוב לצמיחת GDP)</span>
+        </div>
+        <div class="form-group">
+          <label>חוב נטו ($מיליון) (Net Debt)</label>
+          <input type="number" id="dcf-debt" value="0"/>
+          <span class="hint">Net Debt = סה"כ חוב פחות מזומן. מחוסר מ-Enterprise Value לקבל Equity Value</span>
+        </div>
+        <div class="form-group">
+          <label>מניות בשוק (מיליוני מניות)</label>
+          <input type="number" id="dcf-shares" value="100"/>
+          <span class="hint">לחישוב מחיר מניה: Equity Value ÷ מספר מניות</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('dcf')">▶ הרץ מודל DCF</button>
+        <button class="btn btn-secondary" onclick="clearResult('dcf-result')">נקה</button>
+      </div>
+      <div id="dcf-result"></div>
+    </div>
+
+    <!-- LBO -->
+    <div class="sub-panel" id="mb-lbo">
+      <div class="section-title"><div class="dot"></div>מודל רכישה ממונפת (LBO — Leveraged Buyout)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('lbo-logic')">⚙️ איך עובד מודל LBO? לחץ להסבר מלא</div>
+      <div class="logic-box" id="lbo-logic">
+        <h4>לוגיקת מודל LBO</h4>
+        <ul>
+          <li><strong>מהו LBO?</strong> קרן Private Equity רוכשת חברה עם ~30% הון עצמי ו-~70% חוב בנקאי.</li>
+          <li><strong>Sources & Uses:</strong> מאיפה מגיע הכסף לרכישה (חוב + הון) ולאן הולך (מחיר קנייה + עמלות).</li>
+          <li><strong>תחזית תפעולית:</strong> EBITDA צומח לאורך שנות ההחזקה, מייצר תזרים לפרוע חוב.</li>
+          <li><strong>לוח פרעון חוב (Debt Schedule):</strong> כל שנה משלמים ריבית ופורעים קרן מהתזרים.</li>
+          <li><strong>ביציאה (Exit):</strong> החברה נמכרת לפי exit multiple על EBITDA.</li>
+          <li><strong>תשואה לקרן:</strong></li>
+        </ul>
+        <div class="formula">IRR = שיעור תשואה שנתי פנימי (Internal Rate of Return)</div>
+        <div class="formula">MOIC = כסף שחזר ÷ כסף שהושקע (Money on Invested Capital)</div>
+        <ul>
+          <li>IRR &gt;20% = תשואה מצוינת | 15-20% = טובה | מתחת ל-15% = בעייתי לקרן PE</li>
+          <li>MOIC &gt;3x = מעולה | 2x–3x = טוב | פחות מ-2x = חלש</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם החברה</label><input id="lbo-company" value="Target Co" dir="ltr"/></div>
+        <div class="form-group">
+          <label>הכנסות כניסה ($מיליון)</label>
+          <input type="number" id="lbo-revenue" value="200"/>
+          <span class="hint">הכנסות בשנת הרכישה</span>
+        </div>
+        <div class="form-group">
+          <label>EBITDA כניסה ($מיליון)</label>
+          <input type="number" id="lbo-ebitda" value="40"/>
+          <span class="hint">EBITDA בשנת הרכישה — הבסיס לחישוב מחיר הרכישה</span>
+        </div>
+        <div class="form-group">
+          <label>מכפיל קנייה (EV/EBITDA כניסה)</label>
+          <input type="number" id="lbo-entry-mult" value="8"/>
+          <span class="hint">כמה פעמים EBITDA שולמו. לדוג׳ 8x על EBITDA של $40M = Enterprise Value של $320M</span>
+        </div>
+        <div class="form-group">
+          <label>מינוף כניסה (חוב / EBITDA)</label>
+          <input type="number" id="lbo-debt-ebitda" value="5"/>
+          <span class="hint">כמה פעמי EBITDA לוקחים כחוב. 5x על $40M = $200M חוב. לרוב 4x–6x בעסקאות LBO</span>
+        </div>
+        <div class="form-group">
+          <label>מבנה חוב (Debt Structure)</label>
+          <input id="lbo-debt-struct" value="Term Loan B + Revolver" dir="ltr"/>
+          <span class="hint">לדוג׳: Term Loan B (חוב בכיר), Senior Notes, Mezz. משפיע על עלות ריבית</span>
+        </div>
+        <div class="form-group">
+          <label>שיעור ריבית (%)</label>
+          <input type="number" id="lbo-interest" value="7"/>
+          <span class="hint">עלות החוב הממוצעת. ריבית גבוהה = פחות FCF לפרעון קרן = תשואה נמוכה</span>
+        </div>
+        <div class="form-group">
+          <label>קצב צמיחה שנתי CAGR (%)</label>
+          <input type="number" id="lbo-cagr" value="5"/>
+          <span class="hint">CAGR = Compound Annual Growth Rate. קצב צמיחת הכנסות שנתי ממוצע לאורך תקופת ההחזקה</span>
+        </div>
+        <div class="form-group">
+          <label>שולי EBITDA ביציאה (%)</label>
+          <input type="number" id="lbo-exit-margin" value="22"/>
+          <span class="hint">אם שיפרת את הרווחיות — שולים גבוהים יותר ביציאה מגדילים את ה-EBITDA ואת ה-Enterprise Value</span>
+        </div>
+        <div class="form-group">
+          <label>מכפיל יציאה (EV/EBITDA יציאה)</label>
+          <input type="number" id="lbo-exit-mult" value="9"/>
+          <span class="hint">כמה פעמי EBITDA תמכור את החברה. לרוב מניחים זהה או נמוך ממכפיל הכניסה (הנחה שמרנית)</span>
+        </div>
+        <div class="form-group">
+          <label>תקופת החזקה (שנים)</label>
+          <input type="number" id="lbo-hold" value="5"/>
+          <span class="hint">לרוב 3–7 שנים. קצר יותר = IRR גבוה יותר אם העסקה עובדת</span>
+        </div>
+        <div class="form-group">
+          <label>השתתפות הנהלה (Management Rollover %)</label>
+          <input type="number" id="lbo-mgmt" value="10"/>
+          <span class="hint">כמה % של הון העצמי מגיע מהנהלת החברה הקיימת. מיישר תמריצים עם הקרן</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('lbo')">▶ הרץ מודל LBO</button>
+        <button class="btn btn-secondary" onclick="clearResult('lbo-result')">נקה</button>
+      </div>
+      <div id="lbo-result"></div>
+    </div>
+
+    <!-- Comps -->
+    <div class="sub-panel" id="mb-comps">
+      <div class="section-title"><div class="dot"></div>ניתוח חברות דומות (Comparable Company Analysis / Comps)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('comps-logic')">⚙️ איך עובד ניתוח Comps? לחץ להסבר מלא</div>
+      <div class="logic-box" id="comps-logic">
+        <h4>לוגיקת ניתוח חברות דומות</h4>
+        <ul>
+          <li><strong>עיקרון:</strong> אם חברות דומות נסחרות במכפיל מסוים — ניתן לייחס אותו לחברה שלנו.</li>
+          <li><strong>המכפילים המחושבים:</strong></li>
+        </ul>
+        <div class="formula">EV/Revenue = שווי פירמה ÷ הכנסות</div>
+        <div class="formula">EV/EBITDA = שווי פירמה ÷ EBITDA (הנפוץ ביותר)</div>
+        <div class="formula">P/E = מחיר מניה ÷ רווח למניה</div>
+        <div class="formula">P/FCF = שווי שוק ÷ תזרים מזומנים חופשי</div>
+        <ul>
+          <li><strong>סטטיסטיקה:</strong> מחשב מינימום, עשירון 25, חציון, עשירון 75 ומקסימום.</li>
+          <li><strong>תחום הערכה:</strong> מציב את מדדי החברה היעד בתוך טווח העשירון 25–75 של הקבוצה.</li>
+          <li><strong>פרמיה / ניכיון:</strong> אם החברה שלנו צומחת מהר יותר — ייתכן שתיסחר בפרמיה על החציון.</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>חברת היעד</label><input id="comps-target" value="My Company" dir="ltr"/></div>
+        <div class="form-group">
+          <label>מגזר / ענף</label>
+          <input id="comps-sector" value="SaaS / Technology" dir="ltr"/>
+          <span class="hint">חשוב לציין מגזר — כי המכפילים שונים בין ענפים (לדוג׳ SaaS נסחרת בהרבה יותר מתעשייה)</span>
+        </div>
+        <div class="form-group full">
+          <label>חברות דומות (מופרדות בפסיק)</label>
+          <input id="comps-peers" value="Salesforce, HubSpot, Zendesk, ServiceNow, Workday" dir="ltr"/>
+          <span class="hint">ציין 4–8 חברות ציבוריות דומות. AI יחפש את מכפיליהן ויבנה טבלה</span>
+        </div>
+        <div class="form-group full">
+          <label>מדדי חברת היעד</label>
+          <textarea id="comps-metrics" class="ltr" rows="3">Revenue: $100M, EBITDA: $20M, Revenue Growth: 25%, Gross Margin: 75%</textarea>
+          <span class="hint">הזן הכנסות, EBITDA, צמיחה, שולי רווח גולמי — כל מה שיש. ככל שיותר פרטים, התוצאה מדויקת יותר</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('comps')">▶ בנה טבלת Comps</button>
+        <button class="btn btn-secondary" onclick="clearResult('comps-result')">נקה</button>
+      </div>
+      <div id="comps-result"></div>
+    </div>
+
+    <!-- 3-Statement -->
+    <div class="sub-panel" id="mb-3stmt">
+      <div class="section-title"><div class="dot"></div>מודל שלושת הדוחות המשולב (Integrated 3-Statement Model)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('3s-logic')">⚙️ איך עובד מודל 3 דוחות? לחץ להסבר מלא</div>
+      <div class="logic-box" id="3s-logic">
+        <h4>לוגיקת מודל 3 דוחות משולב</h4>
+        <ul>
+          <li><strong>3 הדוחות מקושרים זה לזה — שינוי בכל אחד משפיע על השניים האחרים:</strong></li>
+          <li><strong>דוח רווח והפסד (Income Statement / P&L):</strong> הכנסות → עלות מכר (COGS) → רווח גולמי → הוצאות תפעול → EBITDA → D&A → EBIT → ריבית → מסים → רווח נקי</li>
+          <li><strong>מאזן (Balance Sheet):</strong> נכסים = התחייבויות + הון עצמי. הרווח הנקי מוסף לעתודות (Retained Earnings)</li>
+          <li><strong>תזרים מזומנים (Cash Flow Statement):</strong> מגשר בין רווח חשבונאי לתזרים אמיתי. מזומן סגירה ← מאזן ← תזרים ← דוח רו"ה</li>
+          <li><strong>Circularity:</strong> ריבית תלויה ביתרת חוב, חוב תלוי בתזרים, תזרים תלוי ברווח הנקי, רווח נקי תלוי בריבית — מעגל שנפתר בחישוב איטרטיבי</li>
+        </ul>
+        <div class="formula">Cash Flow מפעילות = רווח נקי + D&A ± שינוי הון חוזר</div>
+        <div class="formula">Cash Flow מהשקעות = −Capex ± רכישות/מכירות נכסים</div>
+        <div class="formula">Cash Flow ממימון = הנפקת/פרעון חוב ± הנפקת/רכישת מניות ± דיבידנד</div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם החברה</label><input id="3s-company" value="Sample Corp" dir="ltr"/></div>
+        <div class="form-group">
+          <label>הכנסות שנת בסיס ($מיליון)</label>
+          <input type="number" id="3s-revenue" value="100"/>
+        </div>
+        <div class="form-group">
+          <label>קצב צמיחה שנתי (%)</label>
+          <input type="number" id="3s-growth" value="10"/>
+          <span class="hint">אחיד לכל שנות התחזית</span>
+        </div>
+        <div class="form-group">
+          <label>שולי רווח גולמי (Gross Margin %)</label>
+          <input type="number" id="3s-gm" value="50"/>
+          <span class="hint">Gross Profit ÷ Revenue. SaaS: 70–85% | תעשייה: 30–50% | קמעונאות: 20–40%</span>
+        </div>
+        <div class="form-group">
+          <label>שולי EBITDA (%)</label>
+          <input type="number" id="3s-ebitda" value="20"/>
+          <span class="hint">EBITDA ÷ Revenue. מדד לרווחיות תפעולית לפני מימון ומסים</span>
+        </div>
+        <div class="form-group">
+          <label>ריבית על חוב (%)</label>
+          <input type="number" id="3s-interest" value="5"/>
+          <span class="hint">עלות שנתית של החוב. משפיעה על EBT ורווח נקי</span>
+        </div>
+        <div class="form-group">
+          <label>שיעור מס (%)</label>
+          <input type="number" id="3s-tax" value="25"/>
+        </div>
+        <div class="form-group">
+          <label>Capex % מהכנסות</label>
+          <input type="number" id="3s-capex" value="4"/>
+          <span class="hint">השקעות הון שנתיות. יופיע כ-Cash Used in Investing בתזרים</span>
+        </div>
+        <div class="form-group">
+          <label>חוב פתיחה ($מיליון)</label>
+          <input type="number" id="3s-debt" value="50"/>
+        </div>
+        <div class="form-group">
+          <label>מזומן פתיחה ($מיליון)</label>
+          <input type="number" id="3s-cash" value="10"/>
+        </div>
+        <div class="form-group">
+          <label>שנות תחזית</label>
+          <input type="number" id="3s-years" value="5"/>
+          <span class="hint">מספר שנים קדימה. 3–7 שנים מקובל</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('3stmt')">▶ בנה מודל 3 דוחות</button>
+        <button class="btn btn-secondary" onclick="clearResult('3stmt-result')">נקה</button>
+      </div>
+      <div id="3stmt-result"></div>
+    </div>
+
+    <!-- Debug -->
+    <div class="sub-panel" id="mb-debug">
+      <div class="section-title"><div class="dot"></div>אבחון וביקורת מודל קיים (Model Debug & Audit)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('debug-logic')">⚙️ מה בודק האבחון? לחץ להסבר מלא</div>
+      <div class="logic-box" id="debug-logic">
+        <h4>מה בוחן מנגנון האבחון</h4>
+        <ul>
+          <li><strong>שגיאות מתמטיות:</strong> בדיקה שכל סכום ביניים ותוצאה סופית נכונים.</li>
+          <li><strong>מאזן לא מאוזן:</strong> נכסים ≠ התחייבויות + הון — שגיאה קריטית.</li>
+          <li><strong>Hard-coded במקום נוסחה:</strong> ערכים שמוזנים ידנית במקום להיגזר מהנחות.</li>
+          <li><strong>הנחות חריגות:</strong> WACC מתחת ל-5% או מעל 20%? שולי EBITDA 60% בחברה תעשייתית? — יסומן.</li>
+          <li><strong>שגיאות סימן (Sign Convention):</strong> הוצאות בסימן שגוי, שלא מפחיתות כנדרש.</li>
+          <li><strong>פערים בין תקופות:</strong> מזומן סגירה שנה 1 ≠ מזומן פתיחה שנה 2.</li>
+          <li><strong>ציון איכות מודל (1–10):</strong> ועצות לתיקון לפי דרגת חומרה — קריטי / אזהרה / הערה.</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>הדבק כאן את נתוני המודל הקיים שלך</label>
+          <textarea id="debug-content" class="ltr" rows="12" placeholder="ניתן להדביק: טבלה מ-Excel, CSV, טקסט חופשי עם מספרים — כל פורמט מתקבל..."></textarea>
+          <span class="hint">הזן כמה שיותר פרטים — שורות מאזן, רו"ה, תזרים, הנחות. ככל שיותר, האבחון מדויק יותר</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('debug')">▶ אבחן מודל</button>
+        <button class="btn btn-secondary" onclick="clearResult('debug-result')">נקה</button>
+      </div>
+      <div id="debug-result"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       בוחן הערכות שווי (VALUATION REVIEWER)
+  ═══════════════════════════════════════════════ -->
+  <div class="panel" id="panel-vr">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="switchSub('vr','review')">סקירת חבילת GP</button>
+      <button class="sub-tab" onclick="switchSub('vr','nav')">תיאום NAV</button>
+      <button class="sub-tab" onclick="switchSub('vr','lp')">הכנת דוחות LP</button>
+      <button class="sub-tab" onclick="switchSub('vr','sens')">ניתוח רגישות</button>
+    </div>
+
+    <!-- GP Review -->
+    <div class="sub-panel active" id="vr-review">
+      <div class="section-title"><div class="dot"></div>סקירת חבילת שותף כללי (GP Package Review)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('vr-logic')">⚙️ איך עובד סקירת הערכת שווי? לחץ להסבר מלא</div>
+      <div class="logic-box" id="vr-logic">
+        <h4>לוגיקת סקירת הערכת שווי (GP Valuation Review)</h4>
+        <ul>
+          <li><strong>מי שולח חבילת GP?</strong> קרן Private Equity מכינה רבעונית הערכת שווי לכל נכס בתיק ושולחת ל-LP.</li>
+          <li><strong>מה הסוכן בודק:</strong></li>
+          <li>התאמת המתודולוגיה לסוג הנכס (DCF מתאים לחברות בוגרות, Revenue Multiple לסטארטאפים)</li>
+          <li>האם ההנחות בטווח נורמטיבי לשוק ולמגזר?</li>
+          <li>Bridge רבעוני: מה הסביר את השינוי בשווי מהרבעון הקודם?</li>
+          <li>דגל אדום: שינוי גדול ללא הסבר, מכפיל חריג, הנחות אגרסיביות</li>
+          <li>ציון QC 1–10 + המלצות לתיקון לפני שליחה ל-LP</li>
+        </ul>
+        <h4 style="margin-top:12px">הסבר אפשרויות מתודולוגיה:</h4>
+        <div class="options-grid">
+          <div class="opt"><div class="opt-name">EV/EBITDA Comps</div><div class="opt-desc">מכפיל EBITDA לפי חברות דומות. הנפוץ ביותר לחברות PE בוגרות עם EBITDA חיובי</div></div>
+          <div class="opt"><div class="opt-name">DCF</div><div class="opt-desc">היוון תזרים עתידי. מתאים כשיש ניתוח עמוק ותחזית אמינה. רגיש להנחות</div></div>
+          <div class="opt"><div class="opt-name">Revenue Multiple</div><div class="opt-desc">EV/Revenue — לחברות צמיחה ללא EBITDA (SaaS מוקדם, Healthtech)</div></div>
+          <div class="opt"><div class="opt-name">NAV</div><div class="opt-desc">Net Asset Value — לנדל"ן, קרנות, נכסים שנמדדים לפי שווי נכסים</div></div>
+          <div class="opt"><div class="opt-name">Cost Basis</div><div class="opt-desc">שווי עלות ההשקעה — לנכסים מוקדמים ללא נתון שוק. הכי שמרני</div></div>
+          <div class="opt"><div class="opt-name">Recent Transaction</div><div class="opt-desc">עסקה אחרונה כבסיס — גיוס הון אחרון, term sheet, M&A בסביבה</div></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הנכס / חברה</label><input id="vr-asset" value="Portfolio Co A" dir="ltr"/></div>
+        <div class="form-group">
+          <label>סוג נכס (Asset Class)</label>
+          <select id="vr-class" onchange="showSelectHint('vr-class','vr-class-hint')">
+            <option value="Private Equity">Private Equity — קרן PE, חברה בשלה ממונפת</option>
+            <option value="Venture Capital">Venture Capital — סטארטאפ, שלב צמיחה</option>
+            <option value="Real Estate">Real Estate — נדל"ן מניב</option>
+            <option value="Private Credit">Private Credit — הלוואה פרטית, אשראי חוץ-בנקאי</option>
+            <option value="Infrastructure">Infrastructure — תשתיות (אנרגיה, תחבורה)</option>
+          </select>
+          <span class="select-hint" id="vr-class-hint"></span>
+        </div>
+        <div class="form-group"><label>תאריך הערכת שווי</label><input id="vr-date" value="2024-12-31" dir="ltr"/></div>
+        <div class="form-group">
+          <label>מתודולוגיה (Methodology)</label>
+          <select id="vr-method" onchange="showSelectHint('vr-method','vr-method-hint')">
+            <option value="EV/EBITDA Comps">EV/EBITDA Comps — מכפיל EBITDA לפי שוק</option>
+            <option value="DCF">DCF — היוון תזרים מזומנים</option>
+            <option value="Revenue Multiple">Revenue Multiple — מכפיל הכנסות (לצמיחה)</option>
+            <option value="NAV">NAV — שווי נכסי נקי</option>
+            <option value="Cost Basis">Cost Basis — עלות ההשקעה</option>
+            <option value="Recent Transaction">Recent Transaction — עסקה / גיוס אחרון</option>
+          </select>
+          <span class="select-hint" id="vr-method-hint"></span>
+        </div>
+        <div class="form-group">
+          <label>שווי תקופה קודמת ($מיליון)</label>
+          <input type="number" id="vr-prior" value="50"/>
+          <span class="hint">לחישוב bridge — מה השתנה מאז הרבעון הקודם</span>
+        </div>
+        <div class="form-group">
+          <label>שווי מוצע כעת ($מיליון)</label>
+          <input type="number" id="vr-current" value="58"/>
+        </div>
+        <div class="form-group full">
+          <label>תשומות / הנחות הערכת השווי</label>
+          <textarea id="vr-inputs" class="ltr" rows="5">EBITDA: $10M, Applied multiple: 8.0x, Revenue: $80M, EBITDA growth YoY: 15%, Peer median multiple: 7.5x-9.0x, WACC: 12%</textarea>
+          <span class="hint">הדבק את ההנחות מחבילת ה-GP — מכפילים, WACC, EBITDA, נתוני שוק. ככל שיותר פרטים, הסקירה מעמיקה יותר</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('vr-review')">▶ סקור הערכת שווי</button>
+        <button class="btn btn-secondary" onclick="clearResult('vr-review-result')">נקה</button>
+      </div>
+      <div id="vr-review-result"></div>
+    </div>
+
+    <!-- NAV Tie-Out -->
+    <div class="sub-panel" id="vr-nav">
+      <div class="section-title"><div class="dot"></div>תיאום שווי נכסי נקי (NAV Tie-Out)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('nav-logic')">⚙️ איך עובד תיאום NAV? לחץ להסבר מלא</div>
+      <div class="logic-box" id="nav-logic">
+        <h4>לוגיקת תיאום NAV (Net Asset Value)</h4>
+        <ul>
+          <li><strong>מהו NAV?</strong> שווי הנכסי הנקי של הקרן — כמה שווה כל דולר שה-LP השקיע.</li>
+          <li><strong>מהו Tie-Out?</strong> תיאות חשבונאי: מוודאים שה-NAV שחישבנו = ה-NAV שה-GP דיווח.</li>
+          <li><strong>הנוסחה (NAV Roll-Forward):</strong></li>
+        </ul>
+        <div class="formula">NAV סגירה = NAV פתיחה + קריאות הון − חלוקות + הכנסה מהשקעות + רווח ממומש + שינוי שווי לא ממומש − דמי ניהול − הוצאות</div>
+        <ul>
+          <li><strong>Break = פער:</strong> אם החישוב שלנו ≠ NAV שה-GP דיווח — מציאת מקור הפער.</li>
+          <li><strong>NAV ליחידה:</strong> NAV סה"כ ÷ יחידות בתוקף = NAV per unit (מחיר "יחידת קרן").</li>
+          <li><strong>מדדי ביצוע:</strong> IRR (תשואה שנתית פנימית), TVPI, DPI, RVPI מחשבת בצידם.</li>
+        </ul>
+        <div class="options-grid">
+          <div class="opt"><div class="opt-name">TVPI (Total Value / Paid-In)</div><div class="opt-desc">סה"כ ערך שנוצר (ממומש + לא ממומש) ÷ הון שהוזרם. 1.0x = אפס רווח</div></div>
+          <div class="opt"><div class="opt-name">DPI (Distributions / Paid-In)</div><div class="opt-desc">כסף שחזר בפועל ÷ הון שהוזרם. היחיד שסופר</div></div>
+          <div class="opt"><div class="opt-name">RVPI (Residual Value / Paid-In)</div><div class="opt-desc">ערך נכסים שנותר בקרן ÷ הון שהוזרם. נייר עד שיצא</div></div>
+          <div class="opt"><div class="opt-name">IRR</div><div class="opt-desc">שיעור תשואה שנתי מאז תחילת הקרן, מתחשב בתזמון של כל תזרים</div></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הקרן</label><input id="nav-fund" value="Alpha Capital Fund III" dir="ltr"/></div>
+        <div class="form-group"><label>תאריך סוף תקופה</label><input id="nav-period" value="2024-12-31" dir="ltr"/></div>
+        <div class="form-group"><label>NAV פתיחה ($מיליון)</label><input type="number" id="nav-begin" value="200"/></div>
+        <div class="form-group">
+          <label>קריאות הון (Capital Calls) ($מיליון)</label>
+          <input type="number" id="nav-calls" value="25"/>
+          <span class="hint">כסף שנשאב מה-LP בתקופה הנוכחית. מוסיף ל-NAV</span>
+        </div>
+        <div class="form-group">
+          <label>חלוקות (Distributions) ($מיליון)</label>
+          <input type="number" id="nav-dist" value="15"/>
+          <span class="hint">כסף שהוחזר ל-LP. מפחית מ-NAV</span>
+        </div>
+        <div class="form-group">
+          <label>הכנסה מהשקעות ($מיליון)</label>
+          <input type="number" id="nav-income" value="5"/>
+          <span class="hint">ריבית, דיבידנד, שכ"ד — הכנסה שוטפת מנכסים</span>
+        </div>
+        <div class="form-group">
+          <label>רווח/הפסד ממומש ($מיליון)</label>
+          <input type="number" id="nav-realized" value="20"/>
+          <span class="hint">Realized G/L — ממכירת נכסים שיצאו מהתיק</span>
+        </div>
+        <div class="form-group">
+          <label>שינוי שווי לא ממומש ($מיליון)</label>
+          <input type="number" id="nav-unrealized" value="12"/>
+          <span class="hint">Unrealized G/L — שינוי בהערכת שווי נכסים שעדיין בתיק</span>
+        </div>
+        <div class="form-group">
+          <label>דמי ניהול (Management Fee) ($מיליון)</label>
+          <input type="number" id="nav-fees" value="-4"/>
+          <span class="hint">הזן כמספר שלילי. לרוב 1.5%–2% מהון מחויב או מהון מנוהל</span>
+        </div>
+        <div class="form-group">
+          <label>הוצאות אחרות ($מיליון)</label>
+          <input type="number" id="nav-other" value="-1"/>
+          <span class="hint">הזן כמספר שלילי. הוצאות משפטיות, ביקורת, ניהול</span>
+        </div>
+        <div class="form-group">
+          <label>NAV סגירה (לפי GP) ($מיליון)</label>
+          <input type="number" id="nav-ending" value="242"/>
+          <span class="hint">מה ה-GP דיווח — הסוכן יאמת מול חישובו ויאתר פערים</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('nav')">▶ הרץ תיאום NAV</button>
+        <button class="btn btn-secondary" onclick="clearResult('nav-result')">נקה</button>
+      </div>
+      <div id="nav-result"></div>
+    </div>
+
+    <!-- LP Staging -->
+    <div class="sub-panel" id="vr-lp">
+      <div class="section-title"><div class="dot"></div>הכנת דוחות שותפים מוגבלים (LP Capital Account Staging)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('lp-logic')">⚙️ מה כולל הכנת דוחות LP? לחץ להסבר מלא</div>
+      <div class="logic-box" id="lp-logic">
+        <h4>לוגיקת הכנת דוחות LP</h4>
+        <ul>
+          <li><strong>מהו LP?</strong> Limited Partner — המשקיע בקרן (קרן פנסיה, אוניברסיטה, משפחת עשירים). מקבל דוח רבעוני.</li>
+          <li><strong>מה כולל דוח חשבון הון LP:</strong></li>
+          <li>יתרת פתיחה → קריאות הון → חלוקות → P&L מוקצה (ממומש + לא ממומש) → דמי ניהול → ריבית ← יתרת סגירה</li>
+          <li><strong>הקצאת P&L:</strong> לפי % בעלות של כל LP ביחס לסך הקרן (pro-rata).</li>
+          <li><strong>Carried Interest (Carry):</strong> 20% מהרווח לטובת ה-GP, לאחר החזר הון + Hurdle Rate (לרוב 8%).</li>
+          <li><strong>בדיקת נסיכה:</strong> סכום כל חשבונות LP = NAV הקרן הכולל. אם לא — יש שגיאה.</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הקרן</label><input id="lp-fund" value="Alpha Capital Fund III" dir="ltr"/></div>
+        <div class="form-group"><label>NAV קרן כולל ($מיליון)</label><input type="number" id="lp-nav" value="242"/></div>
+        <div class="form-group">
+          <label>חלוקות בתקופה ($מיליון)</label>
+          <input type="number" id="lp-dist" value="15"/>
+          <span class="hint">סה"כ חלוקות מהקרן — יחולק בין ה-LP לפי % בעלות</span>
+        </div>
+        <div class="form-group">
+          <label>קריאות הון ($מיליון)</label>
+          <input type="number" id="lp-calls" value="25"/>
+        </div>
+        <div class="form-group full">
+          <label>רשימת LP — שם, התחייבות, % בעלות</label>
+          <textarea id="lp-list" rows="5">LP1: Pension Fund A, $100M commitment, 40%
+LP2: Endowment B, $75M commitment, 30%
+LP3: Family Office C, $50M commitment, 20%
+LP4: HNW Investor D, $25M commitment, 10%</textarea>
+          <span class="hint">הזן כל LP בשורה נפרדת: שם, סכום התחייבות, אחוז בעלות. הסוכן יכין דוח נפרד לכל LP</span>
+        </div>
+        <div class="form-group full">
+          <label>% בעלות לפי LP</label>
+          <textarea id="lp-ownership" rows="2" class="ltr">LP1: 40%, LP2: 30%, LP3: 20%, LP4: 10%</textarea>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('lp-staging')">▶ הכן דוחות LP</button>
+        <button class="btn btn-secondary" onclick="clearResult('lp-staging-result')">נקה</button>
+      </div>
+      <div id="lp-staging-result"></div>
+    </div>
+
+    <!-- Sensitivity -->
+    <div class="sub-panel" id="vr-sens">
+      <div class="section-title"><div class="dot"></div>ניתוח רגישות (Sensitivity Analysis)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('sens-logic')">⚙️ איך עובד ניתוח רגישות? לחץ להסבר מלא</div>
+      <div class="logic-box" id="sens-logic">
+        <h4>לוגיקת ניתוח רגישות</h4>
+        <ul>
+          <li><strong>מדוע?</strong> שום הנחה בהערכת שווי אינה ודאית. ניתוח רגישות מראה כמה הערך משתנה לפי שינוי בהנחות.</li>
+          <li><strong>טבלת 2 משתנים:</strong> ציר X = משתנה ראשי, ציר Y = משתנה משני → טבלה של ערכים.</li>
+          <li><strong>Tornado Chart Data:</strong> מדרג את ה-5 גורמים שמשפיעים הכי הרבה על הערך (מגדול לקטן).</li>
+          <li><strong>תרחישים:</strong> Base (בסיסי) / Bear (פסימי) / Bull (אופטימי) — ערך שווי לכל אחד.</li>
+          <li><strong>נקודות מפנה (Inflection Points):</strong> באיזה WACC הערך יורד מתחת לעלות הרכישה?</li>
+        </ul>
+        <h4 style="margin-top:12px">דוגמאות למשתנים נפוצים:</h4>
+        <div class="options-grid">
+          <div class="opt"><div class="opt-name">DCF — WACC vs TGR</div><div class="opt-desc">השילוב הקלאסי. WACC 8–14%, TGR 1–4%</div></div>
+          <div class="opt"><div class="opt-name">EV/EBITDA — מכפיל vs EBITDA</div><div class="opt-desc">כמה שווה החברה לפי range מכפילים ו-EBITDA scenarios</div></div>
+          <div class="opt"><div class="opt-name">LBO — Entry vs Exit Multiple</div><div class="opt-desc">שינוי בתשואה (IRR) לפי מכפיל קנייה ומכירה</div></div>
+          <div class="opt"><div class="opt-name">Revenue — Growth vs Margin</div><div class="opt-desc">מה קורה לשווי אם הצמיחה מאכזבת אבל השולים משתפרים</div></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הנכס</label><input id="sens-asset" value="Portfolio Co A" dir="ltr"/></div>
+        <div class="form-group"><label>ערך בסיס ($מיליון)</label><input type="number" id="sens-base" value="80"/></div>
+        <div class="form-group">
+          <label>מתודולוגיה</label>
+          <select id="sens-method">
+            <option value="DCF">DCF — היוון תזרים מזומנים</option>
+            <option value="EV/EBITDA">EV/EBITDA — מכפיל רווח תפעולי</option>
+            <option value="Revenue Multiple">Revenue Multiple — מכפיל הכנסות</option>
+          </select>
+        </div>
+        <div class="form-group"><label>משתנה ראשי (לדוג׳: WACC)</label><input id="sens-driver1" value="WACC" dir="ltr"/></div>
+        <div class="form-group"><label>ערך נמוך — משתנה ראשי (%)</label><input type="number" id="sens-d1-low" value="8"/></div>
+        <div class="form-group"><label>ערך גבוה — משתנה ראשי (%)</label><input type="number" id="sens-d1-high" value="14"/></div>
+        <div class="form-group"><label>משתנה משני (לדוג׳: TGR)</label><input id="sens-driver2" value="Terminal Growth Rate" dir="ltr"/></div>
+        <div class="form-group"><label>ערך נמוך — משתנה משני (%)</label><input type="number" id="sens-d2-low" value="1"/></div>
+        <div class="form-group"><label>ערך גבוה — משתנה משני (%)</label><input type="number" id="sens-d2-high" value="4"/></div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('sensitivity')">▶ הרץ ניתוח רגישות</button>
+        <button class="btn btn-secondary" onclick="clearResult('sens-result')">נקה</button>
+      </div>
+      <div id="sens-result"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       מבקר דוחות (STATEMENT AUDITOR)
+  ═══════════════════════════════════════════════ -->
+  <div class="panel" id="panel-sa">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="switchSub('sa','audit')">ביקורת דוחות</button>
+      <button class="sub-tab" onclick="switchSub('sa','validate')">אימות מבנה</button>
+      <button class="sub-tab" onclick="switchSub('sa','breaks')">איתור פערים (Breaks)</button>
+      <button class="sub-tab" onclick="switchSub('sa','ratios')">ניתוח יחסים פיננסיים</button>
+      <button class="sub-tab" onclick="switchSub('sa','lpaudit')">ביקורת דוח LP</button>
+    </div>
+
+    <!-- Audit -->
+    <div class="sub-panel active" id="sa-audit">
+      <div class="section-title"><div class="dot"></div>ביקורת דוחות כספיים (Financial Statement Audit)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('audit-logic')">⚙️ מה בודקת הביקורת? לחץ להסבר מלא</div>
+      <div class="logic-box" id="audit-logic">
+        <h4>לוגיקת ביקורת דוחות כספיים</h4>
+        <ul>
+          <li><strong>דיוק מתמטי:</strong> כל סכום ביניים ותוצאה נבדקים ידנית.</li>
+          <li><strong>משוואת מאזן:</strong> נכסים = התחייבויות + הון עצמי. חייב לאזן בכל תאריך.</li>
+          <li><strong>תיאום תזרים:</strong> מזומן סגירה בתזרים = מזומן בנכסי מאזן.</li>
+          <li><strong>תיאות רווח נקי:</strong> הרווח הנקי בדוח רו"ה = שינוי ב-Retained Earnings במאזן.</li>
+          <li><strong>אנומליות בין-תקופתיות:</strong> שינויים חדים (&gt;30%) שמסומנים לבדיקה.</li>
+          <li><strong>חשיפות נדרשות (Disclosures):</strong> האם כל הגילויים הנדרשים קיימים?</li>
+          <li><strong>עסקאות עם צדדים קשורים (Related Party):</strong> זוהו ואמתו כנדרש?</li>
+          <li><strong>חשש להמשך פעילות (Going Concern):</strong> מדדים שמצביעים על קשיים פיננסיים.</li>
+        </ul>
+        <h4 style="margin-top:12px">סוגי חוות דעת ביקורת:</h4>
+        <div class="options-grid">
+          <div class="opt"><div class="opt-name">Clean (חוות דעת נקייה)</div><div class="opt-desc">אין סייגים מהותיים. הדוחות נאמנים ומהימנים</div></div>
+          <div class="opt"><div class="opt-name">Qualified (עם הסתייגות)</div><div class="opt-desc">שגיאה מוגבלת שאינה מהותית מספיק לדחייה מלאה</div></div>
+          <div class="opt"><div class="opt-name">Adverse (שלילית)</div><div class="opt-desc">שגיאות מהותיות שמטות את התמונה הפיננסית</div></div>
+          <div class="opt"><div class="opt-name">Disclaimer (הסתלקות)</div><div class="opt-desc">אין מספיק מידע למתן חוות דעת</div></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הישות</label><input id="aud-entity" value="Sample Company Ltd" dir="ltr"/></div>
+        <div class="form-group"><label>תקופה</label><input id="aud-period" value="שנה שנסתיימה 31 בדצמבר 2024" dir="rtl"/></div>
+        <div class="form-group">
+          <label>סוג דוחות</label>
+          <select id="aud-type" onchange="showSelectHint('aud-type','aud-type-hint')">
+            <option value="Full Financial Statements (IS + BS + CF)">דוחות כספיים מלאים — רו"ה + מאזן + תזרים</option>
+            <option value="Income Statement Only">דוח רווח והפסד בלבד (P&L)</option>
+            <option value="Balance Sheet Only">מאזן בלבד (Balance Sheet)</option>
+            <option value="Cash Flow Statement Only">דוח תזרים מזומנים בלבד</option>
+          </select>
+          <span class="select-hint" id="aud-type-hint"></span>
+        </div>
+        <div class="form-group full">
+          <label>נתוני הדוחות הכספיים (הדבק טבלה, CSV, או טקסט)</label>
+          <textarea id="aud-data" class="ltr" rows="14">INCOME STATEMENT:
+Revenue: $500M | COGS: $300M | Gross Profit: $200M
+Operating Expenses: $120M | EBITDA: $80M | D&A: $15M
+EBIT: $65M | Interest: $10M | EBT: $55M | Tax: $14M | Net Income: $41M
+
+BALANCE SHEET (Assets):
+Cash: $30M | Receivables: $80M | Inventory: $40M | Total Current: $150M
+PP&E net: $200M | Intangibles: $50M | Total Assets: $400M
+
+BALANCE SHEET (Liabilities + Equity):
+Payables: $60M | Short-term debt: $20M | Total Current: $80M
+Long-term debt: $150M | Total Liabilities: $230M
+Equity: $170M | Total L+E: $400M
+
+CASH FLOW:
+Net Income: $41M | D&A: $15M | WC change: -$5M | Operating CF: $51M
+Capex: -$25M | Investing CF: -$25M
+Debt repayment: -$10M | Financing CF: -$10M
+Net Change: $16M | Begin Cash: $14M | Ending Cash: $30M</textarea>
+          <span class="hint">הדבק כמה שיותר מהדוחות — ככל שיותר שורות, הביקורת מדויקת יותר. ניתן גם להדביק ישר מ-Excel</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('audit')">▶ בקר דוחות</button>
+        <button class="btn btn-secondary" onclick="clearResult('audit-result')">נקה</button>
+      </div>
+      <div id="audit-result"></div>
+    </div>
+
+    <!-- Validate -->
+    <div class="sub-panel" id="sa-validate">
+      <div class="section-title"><div class="dot"></div>אימות מבנה ושלמות דוחות (Statement Structure Validation)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('val-logic')">⚙️ מה בודק אימות המבנה? לחץ להסבר מלא</div>
+      <div class="logic-box" id="val-logic">
+        <h4>לוגיקת אימות מבנה</h4>
+        <ul>
+          <li><strong>האם כל הדוחות הנדרשים קיימים?</strong> GAAP/IFRS דורשים: IS, BS, CF, Statement of Equity, Notes.</li>
+          <li><strong>שורות נדרשות:</strong> כל פריט מהותי לפי התקן הנבחר. חסרים מסומנים ברשימה.</li>
+          <li><strong>תקופות השוואה:</strong> GAAP ו-IFRS דורשים 2 שנים לפחות ברוב הדוחות.</li>
+          <li><strong>סיווג נכון:</strong> חוב שפורע תוך 12 חודש הוא Current, לא Long-term. נוכח? Non-current?</li>
+          <li><strong>עקביות מדיניות חשבונאית:</strong> שינוי שיטה בין שנים — נדרש גילוי.</li>
+          <li><strong>מידע כותרת:</strong> שם ישות, תאריך, מטבע, בסיס הצגה — חייבים להיות.</li>
+        </ul>
+        <h4 style="margin-top:12px">הסבר מסגרות הדיווח:</h4>
+        <div class="options-grid">
+          <div class="opt"><div class="opt-name">GAAP (US GAAP)</div><div class="opt-desc">Generally Accepted Accounting Principles — תקן חשבונאי אמריקאי. נדרש לחברות ציבוריות בארה"ב</div></div>
+          <div class="opt"><div class="opt-name">IFRS</div><div class="opt-desc">International Financial Reporting Standards — תקן בינלאומי. נדרש בישראל (בורסה ת"א), אירופה, ועוד 140+ מדינות</div></div>
+          <div class="opt"><div class="opt-name">Fund Accounting</div><div class="opt-desc">חשבונאות קרנות השקעה. שונה מ-GAAP — מדגיש NAV, Capital Accounts, IRR</div></div>
+          <div class="opt"><div class="opt-name">PCAOB</div><div class="opt-desc">Public Company Accounting Oversight Board — תקן ביקורת לחברות ציבוריות אמריקאיות</div></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הישות</label><input id="val-entity" value="Company Ltd" dir="ltr"/></div>
+        <div class="form-group">
+          <label>מסגרת דיווח (Reporting Framework)</label>
+          <select id="val-framework" onchange="showSelectHint('val-framework','val-fw-hint')">
+            <option value="GAAP">GAAP — תקן אמריקאי</option>
+            <option value="IFRS">IFRS — תקן בינלאומי (נפוץ בישראל)</option>
+            <option value="Fund Accounting">Fund Accounting — חשבונאות קרנות</option>
+            <option value="PCAOB">PCAOB — ביקורת ציבורית אמריקאית</option>
+          </select>
+          <span class="select-hint" id="val-fw-hint"></span>
+        </div>
+        <div class="form-group full">
+          <label>תאר את הדוחות שיש לך / הדבק תוכן</label>
+          <textarea id="val-stmts" rows="6">דוח רווח והפסד (2023, 2024 להשוואה)
+מאזן (31.12.2024 ו-31.12.2023)
+דוח תזרים מזומנים (2024 בלבד)
+ביאורים לדוחות הכספיים — חלקי</textarea>
+          <span class="hint">הסוכן יבדוק מה קיים, מה חסר, ויפיק רשימת תיוג (checklist) של מה שנדרש להשלים</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('validate')">▶ אמת מבנה דוחות</button>
+        <button class="btn btn-secondary" onclick="clearResult('validate-result')">נקה</button>
+      </div>
+      <div id="validate-result"></div>
+    </div>
+
+    <!-- Breaks -->
+    <div class="sub-panel" id="sa-breaks">
+      <div class="section-title"><div class="dot"></div>איתור פערים בין דוחות (Break Detection)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('breaks-logic')">⚙️ מה הם Breaks ואיך מאתרים אותם? לחץ להסבר מלא</div>
+      <div class="logic-box" id="breaks-logic">
+        <h4>מהם "Breaks" — פערים בין דוחות?</h4>
+        <ul>
+          <li><strong>Break = אי-התאמה</strong> בין ערך שאמור להיות זהה בשני דוחות שונים.</li>
+          <li><strong>Break קלאסיים:</strong></li>
+          <li>מזומן סגירה בתזרים ≠ מזומן במאזן</li>
+          <li>רווח נקי בדוח רו"ה ≠ שינוי Retained Earnings במאזן</li>
+          <li>מזומן פתיחה שנה N ≠ מזומן סגירה שנה N-1</li>
+          <li>פחת בתזרים ≠ שינוי PP&E במאזן (אחרי Capex)</li>
+          <li>חוב בתזרים ממימון ≠ שינוי חוב במאזן</li>
+          <li><strong>פלט הסוכן:</strong> רשימת כל ה-Breaks לפי גודל, סיבה אפשרית, פקודת תיקון מוצעת.</li>
+          <li><strong>סדר עדיפויות:</strong> Breaks גדולים בדולרים קודמים — לרוב הם המקור לשרשרת שגיאות.</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>הדבק כאן את כל הדוחות הכספיים (הסוכן יאתר אוטומטית את כל הפערים)</label>
+          <textarea id="breaks-data" class="ltr" rows="16" placeholder="Paste your full financial statements here — Income Statement, Balance Sheet, Cash Flow..."></textarea>
+          <span class="hint">חשוב להדביק את כל שלושת הדוחות יחד — הפערים נמדדים בין הדוחות</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('breaks')">▶ אתר כל הפערים</button>
+        <button class="btn btn-secondary" onclick="clearResult('breaks-result')">נקה</button>
+      </div>
+      <div id="breaks-result"></div>
+    </div>
+
+    <!-- Ratios -->
+    <div class="sub-panel" id="sa-ratios">
+      <div class="section-title"><div class="dot"></div>ניתוח יחסים פיננסיים (Financial Ratio Analysis)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('ratios-logic')">⚙️ אילו יחסים מחושבים ומה משמעותם? לחץ להסבר מלא</div>
+      <div class="logic-box" id="ratios-logic">
+        <h4>4 קבוצות יחסים פיננסיים</h4>
+        <div class="options-grid">
+          <div class="opt">
+            <div class="opt-name">🔵 נזילות (Liquidity)</div>
+            <div class="opt-desc">
+              <strong>Current Ratio</strong> = נכסים שוטפים ÷ התחייבויות שוטפות. &gt;1.5 טוב<br>
+              <strong>Quick Ratio</strong> = (מזומן+חייבים) ÷ התחייבויות שוטפות. &gt;1 טוב<br>
+              <strong>Cash Ratio</strong> = מזומן ÷ התחייבויות שוטפות. שמרני ביותר
+            </div>
+          </div>
+          <div class="opt">
+            <div class="opt-name">🔴 מינוף (Leverage)</div>
+            <div class="opt-desc">
+              <strong>Net Debt/EBITDA</strong> = יחס חוב. &lt;3x = בריא | 3–5x = גבוה | &gt;5x = מסוכן<br>
+              <strong>Interest Coverage</strong> = EBIT ÷ ריבית. &gt;3x = בטוח<br>
+              <strong>D/E Ratio</strong> = חוב ÷ הון עצמי
+            </div>
+          </div>
+          <div class="opt">
+            <div class="opt-name">🟢 רווחיות (Profitability)</div>
+            <div class="opt-desc">
+              <strong>Gross Margin</strong> = רווח גולמי ÷ הכנסות<br>
+              <strong>EBITDA Margin</strong> = EBITDA ÷ הכנסות<br>
+              <strong>ROE</strong> = רווח נקי ÷ הון עצמי<br>
+              <strong>ROIC</strong> = NOPAT ÷ הון מושקע (המדד החשוב ביותר)
+            </div>
+          </div>
+          <div class="opt">
+            <div class="opt-name">🟡 יעילות (Efficiency)</div>
+            <div class="opt-desc">
+              <strong>DSO</strong> = ימי חייבים. ממוצע תעשייה 30–60<br>
+              <strong>DIO</strong> = ימי מלאי<br>
+              <strong>DPO</strong> = ימי ספקים. גבוה = כוח מיקוח<br>
+              <strong>Asset Turnover</strong> = הכנסות ÷ נכסים
+            </div>
+          </div>
+        </div>
+        <ul style="margin-top:10px">
+          <li><strong>רמזור (Traffic Light):</strong> כל יחס מקבל 🟢 / 🟡 / 🔴 ביחס לבנצ'מארק הענפי.</li>
+          <li><strong>דגלים אדומים:</strong> יחסים שמצביעים על מצוקה פיננסית — מפורטים בנפרד.</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הישות</label><input id="rat-entity" value="Company Ltd" dir="ltr"/></div>
+        <div class="form-group">
+          <label>ענף / מגזר</label>
+          <input id="rat-industry" value="Technology / SaaS" dir="ltr"/>
+          <span class="hint">חשוב! הבנצ'מארק שונה לפי ענף. SaaS, בנקאות, יצרנות — כל אחד בטווחים שונים</span>
+        </div>
+        <div class="form-group"><label>תקופה</label><input id="rat-period" value="שנת 2024" dir="rtl"/></div>
+        <div class="form-group full">
+          <label>נתונים פיננסיים עיקריים</label>
+          <textarea id="rat-data" class="ltr" rows="8">Revenue: $500M | EBITDA: $80M | Net Income: $41M
+Total Assets: $400M | Total Equity: $170M | Total Debt: $170M
+Cash: $30M | Current Assets: $150M | Current Liabilities: $80M
+Receivables: $80M | Inventory: $40M | Payables: $60M
+Capex: $25M | D&A: $15M | Interest Expense: $10M</textarea>
+          <span class="hint">הזן כמה שיותר שורות — הסוכן יחשב את כל היחסים הרלוונטיים לפי הנתונים הזמינים</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('ratios')">▶ נתח יחסים פיננסיים</button>
+        <button class="btn btn-secondary" onclick="clearResult('ratios-result')">נקה</button>
+      </div>
+      <div id="ratios-result"></div>
+    </div>
+
+    <!-- LP Audit -->
+    <div class="sub-panel" id="sa-lpaudit">
+      <div class="section-title"><div class="dot"></div>ביקורת דוח LP לפני הפצה (LP Statement Audit — Pre-Distribution QC)</div>
+
+      <div class="logic-toggle" onclick="toggleLogic('lpa-logic')">⚙️ מה בודקת ביקורת LP? לחץ להסבר מלא</div>
+      <div class="logic-box" id="lpa-logic">
+        <h4>לוגיקת ביקורת דוח LP לפני הפצה</h4>
+        <ul>
+          <li><strong>מדוע?</strong> לפני שישלחים דוח ל-LP (משקיע) — חובה לוודא שכל מספר מדויק. שגיאה = פגיעה באמון.</li>
+          <li><strong>10 בדיקות QC מרכזיות:</strong></li>
+          <li>יתרת פתיחה תואמת סגירת תקופה קודמת</li>
+          <li>קריאת הון תואמת מסמך ה-Call Notice שנשלח ל-LP</li>
+          <li>חלוקה תואמת מסמך ה-Distribution Notice</li>
+          <li>P&L מוקצה = % בעלות LP × P&L קרן כולל</li>
+          <li>דמי ניהול מחושבים לפי ה-LPA (Limited Partnership Agreement)</li>
+          <li>Carried Interest (Carry) מחושב נכון — לפי Hurdle Rate, Catch-Up, Waterfall</li>
+          <li>TVPI, DPI, RVPI מאומתים מחשבונות</li>
+          <li>יתרת סגירה = סכום כל הפעילות</li>
+          <li>סה"כ חשבונות LP = NAV קרן כולל</li>
+          <li>פורמט ומידע הדוח מלא וברור</li>
+          <li><strong>תוצאה:</strong> עבר / נכשל לכל בדיקה + רשימת פערים + סטטוס "מוכן להפצה" ✅/❌</li>
+        </ul>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group"><label>שם הקרן</label><input id="lpa-fund" value="Alpha Capital Fund III" dir="ltr"/></div>
+        <div class="form-group"><label>שם ה-LP</label><input id="lpa-lp" value="Pension Fund A" dir="ltr"/></div>
+        <div class="form-group"><label>תקופת הדוח</label><input id="lpa-period" value="רבעון 4, 2024" dir="rtl"/></div>
+        <div class="form-group full">
+          <label>נתוני דוח ה-LP (חשבון הון)</label>
+          <textarea id="lpa-data" class="ltr" rows="12">Beginning Capital Balance: $80M
+Capital Called: $10M (per Call Notice #12, dated Oct 1 2024)
+Distribution Received: $6M (per Distribution Notice #8, dated Nov 15 2024)
+Allocated Net Investment Income: $2M
+Allocated Realized Gain: $8M
+Allocated Unrealized Gain: $5M
+Management Fee Allocated: -$1.6M
+Carried Interest: -$2.4M
+Ending Capital Balance: $95M
+TVPI: 1.45x | DPI: 0.38x | RVPI: 1.07x</textarea>
+          <span class="hint">הדבק את הדוח המלא של ה-LP. אם יש מסמכי Call Notice / Distribution Notice — הוסף גם אותם לקבלת ביקורת מלאה</span>
+        </div>
+      </div>
+      <div class="btn-actions">
+        <button class="btn btn-primary" onclick="runAgent('lp-audit')">▶ בקר דוח LP</button>
+        <button class="btn btn-secondary" onclick="clearResult('lpa-result')">נקה</button>
+      </div>
+      <div id="lpa-result"></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+const API = '';
+
+function switchTab(tab) {
+  const ids = ['stock','mb','vr','sa'];
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ids[i]===tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id==='panel-'+tab));
+}
+
+function switchSub(agent, sub) {
+  const panel = document.getElementById('panel-'+agent);
+  panel.querySelectorAll('.sub-tab').forEach(b => {
+    b.classList.toggle('active', (b.getAttribute('onclick')||'').includes("'"+sub+"'"));
+  });
+  panel.querySelectorAll('.sub-panel').forEach(p => {
+    p.classList.toggle('active', p.id===agent+'-'+sub);
+  });
+}
+
+function toggleLogic(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+  const btn = el.previousElementSibling;
+  btn.textContent = el.classList.contains('open')
+    ? btn.textContent.replace('לחץ להסבר מלא','לחץ לסגור')
+    : btn.textContent.replace('לחץ לסגור','לחץ להסבר מלא');
+}
+
+const selectHints = {
+  'vr-class': {
+    'Private Equity':'קרן PE רוכשת חברות בוגרות עם מינוף. הכי נפוץ בתחום ה-Valuation Review',
+    'Venture Capital':'השקעה בסטארטאפים. הערכת שווי מבוססת לרוב על גיוס אחרון / Revenue Multiple',
+    'Real Estate':'נדל"ן — מדדי שווי כוללים NOI, Cap Rate, השוואת עסקאות',
+    'Private Credit':'הלוואות פרטיות — ערך = קרן + ריבית צבורה, ניתוח יכולת החזר',
+    'Infrastructure':'תשתיות — תזרים יציב לטווח ארוך, DCF עם Discount Rate נמוך',
+  },
+  'vr-method': {
+    'EV/EBITDA Comps':'מתאים לחברות עם EBITDA חיובי ויציב. הנפוץ ביותר ב-PE',
+    'DCF':'מתאים כשיש תחזית אמינה. רגיש מאד ל-WACC ו-TGR',
+    'Revenue Multiple':'לחברות צמיחה בלי EBITDA (SaaS מוקדם). מכפיל EV/Revenue',
+    'NAV':'לקרנות השקעה, נדל"ן. שווי = נכסים פחות התחייבויות',
+    'Cost Basis':'שמרני ביותר — שווי ההשקעה המקורי. לנכסים ללא נתוני שוק',
+    'Recent Transaction':'גיוס הון/M&A אחרון כבסיס. אמין רק אם לא עבר הרבה זמן',
+  },
+  'aud-type': {
+    'Full Financial Statements (IS + BS + CF)':'הביקורת המלאה — בודק קשרים בין כל 3 הדוחות',
+    'Income Statement Only':'בודק נכונות חישובי רווחיות בלבד',
+    'Balance Sheet Only':'בודק שהמאזן מאוזן ושורות מסווגות נכון',
+    'Cash Flow Statement Only':'בודק תיאום בין רווח חשבונאי לתזרים אמיתי',
+  },
+  'val-framework': {
+    'GAAP':'US GAAP — תקן אמריקאי. חברות ציבוריות ארה"ב + רוב קרנות PE אמריקאיות',
+    'IFRS':'IFRS — תקן בינלאומי. חברות ציבוריות בישראל (TASE) + אירופה + 140 מדינות',
+    'Fund Accounting':'לקרנות השקעה. מתמקד ב-Capital Accounts, NAV, IRR',
+    'PCAOB':'ביקורת מוגברת לחברות ציבוריות בארה"ב — SOX compliance',
+  },
+};
+
+function showSelectHint(selectId, hintId) {
+  const val = document.getElementById(selectId).value;
+  const hint = document.getElementById(hintId);
+  const key = Object.keys(selectHints[selectId]||{}).find(k => val.startsWith(k));
+  if(key && selectHints[selectId][key]) {
+    hint.textContent = '💡 ' + selectHints[selectId][key];
+    hint.classList.add('show');
+  } else {
+    hint.classList.remove('show');
+  }
+}
+
+function showLoading(id) {
+  document.getElementById(id).innerHTML = '<div class="result-box"><div class="loading"><div class="spinner"></div><span>Claude מנתח... עד 60 שניות</span></div></div>';
+}
+
+function showResult(id, text) {
+  document.getElementById(id).innerHTML = `<div class="result-box">
+    <div class="result-header"><span>✅ הניתוח הושלם</span>
+      <button class="btn btn-secondary" style="padding:4px 10px;font-size:.75rem" onclick="copyResult('${id}')">העתק</button>
+    </div>
+    <div class="result-body">${marked.parse(text)}</div></div>`;
+}
+
+function showError(id, msg) {
+  document.getElementById(id).innerHTML = `<div class="result-box"><div class="result-body"><span class="status-err">❌ שגיאה: ${msg}</span></div></div>`;
+}
+
+function clearResult(id) { document.getElementById(id).innerHTML = ''; }
+
+function copyResult(id) {
+  navigator.clipboard.writeText(document.querySelector('#'+id+' .result-body')?.innerText||'');
+}
+
+async function post(endpoint, data, resultId) {
+  showLoading(resultId);
+  try {
+    const r = await fetch(API+endpoint, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.detail||'Server error');
+    showResult(resultId, typeof j.result==='string' ? j.result : JSON.stringify(j.result,null,2));
+  } catch(e) { showError(resultId, e.message); }
+}
+
+function v(id) { return (document.getElementById(id)||{}).value||''; }
+
+async function runStockAnalysis() {
+  const ticker = v('stock-ticker');
+  const name = v('stock-name');
+  if(!ticker){alert('הזן טיקר מניה');return;}
+  document.getElementById('stock-loading').style.display='flex';
+  document.getElementById('stock-results').style.display='none';
+  document.getElementById('stock-error').innerHTML='';
+  try {
+    const r = await fetch('/api/stock-analysis', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker,company_name:name})});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.detail||'שגיאה');
+    document.getElementById('stock-dcf').innerHTML = marked.parse(j.dcf||'');
+    document.getElementById('stock-val').innerHTML = marked.parse(j.valuation||'');
+    document.getElementById('stock-audit').innerHTML = marked.parse(j.audit||'');
+    document.getElementById('stock-results').style.display='block';
+  } catch(e) {
+    document.getElementById('stock-error').innerHTML='<div class="result-box"><div class="result-body"><span class="status-err">❌ '+e.message+'</span></div></div>';
+  } finally {
+    document.getElementById('stock-loading').style.display='none';
+  }
+}
+function clearAllStock() {
+  ['stock-dcf','stock-val','stock-audit'].forEach(id=>{document.getElementById(id).innerHTML='';});
+  document.getElementById('stock-results').style.display='none';
+  document.getElementById('stock-error').innerHTML='';
+}
+function copyEl(id) {navigator.clipboard.writeText(document.getElementById(id)?.innerText||'');}
+
+function runAgent(type) {
+  const map = {
+    'dcf':        ['/api/model-builder/dcf', {company:v('dcf-company'),revenue:+v('dcf-revenue'),growth_rates:v('dcf-growth'),ebitda_margins:v('dcf-margins'),da_pct:+v('dcf-da'),capex_pct:+v('dcf-capex'),nwc_pct:+v('dcf-nwc'),tax_rate:+v('dcf-tax'),wacc:+v('dcf-wacc'),tgr:+v('dcf-tgr'),net_debt:+v('dcf-debt'),shares:+v('dcf-shares')}, 'dcf-result'],
+    'lbo':        ['/api/model-builder/lbo', {company:v('lbo-company'),entry_revenue:+v('lbo-revenue'),entry_ebitda:+v('lbo-ebitda'),entry_multiple:+v('lbo-entry-mult'),debt_ebitda:+v('lbo-debt-ebitda'),debt_structure:v('lbo-debt-struct'),interest_rate:+v('lbo-interest'),revenue_cagr:+v('lbo-cagr'),exit_margin:+v('lbo-exit-margin'),exit_multiple:+v('lbo-exit-mult'),hold_period:+v('lbo-hold'),mgmt_rollover:+v('lbo-mgmt')}, 'lbo-result'],
+    'comps':      ['/api/model-builder/comps', {target:v('comps-target'),sector:v('comps-sector'),peers:v('comps-peers'),target_metrics:v('comps-metrics')}, 'comps-result'],
+    '3stmt':      ['/api/model-builder/3-statement', {company:v('3s-company'),revenue:+v('3s-revenue'),growth:+v('3s-growth'),gross_margin:+v('3s-gm'),ebitda_margin:+v('3s-ebitda'),interest_rate:+v('3s-interest'),tax_rate:+v('3s-tax'),capex_pct:+v('3s-capex'),debt:+v('3s-debt'),cash:+v('3s-cash'),years:+v('3s-years')}, '3stmt-result'],
+    'debug':      ['/api/model-builder/debug', {model_content:v('debug-content')}, 'debug-result'],
+    'vr-review':  ['/api/valuation-reviewer/review', {asset_name:v('vr-asset'),asset_class:v('vr-class'),valuation_date:v('vr-date'),methodology:v('vr-method'),inputs:v('vr-inputs'),prior_value:+v('vr-prior'),current_value:+v('vr-current')}, 'vr-review-result'],
+    'nav':        ['/api/valuation-reviewer/nav-tieout', {fund_name:v('nav-fund'),period_end:v('nav-period'),beginning_nav:+v('nav-begin'),capital_calls:+v('nav-calls'),distributions:+v('nav-dist'),investment_income:+v('nav-income'),realized_gl:+v('nav-realized'),unrealized_gl:+v('nav-unrealized'),mgmt_fees:+v('nav-fees'),other_expenses:+v('nav-other'),ending_nav_gp:+v('nav-ending')}, 'nav-result'],
+    'lp-staging': ['/api/valuation-reviewer/lp-staging', {fund_name:v('lp-fund'),lp_list:v('lp-list'),total_nav:+v('lp-nav'),lp_ownership:v('lp-ownership'),distributions:+v('lp-dist'),capital_calls:+v('lp-calls')}, 'lp-staging-result'],
+    'sensitivity':['/api/valuation-reviewer/sensitivity', {asset:v('sens-asset'),base_value:+v('sens-base'),methodology:v('sens-method'),primary_driver:v('sens-driver1'),driver_low:+v('sens-d1-low'),driver_high:+v('sens-d1-high'),secondary_driver:v('sens-driver2'),secondary_low:+v('sens-d2-low'),secondary_high:+v('sens-d2-high')}, 'sens-result'],
+    'audit':      ['/api/statement-auditor/audit', {entity:v('aud-entity'),period:v('aud-period'),statement_type:v('aud-type'),financial_data:v('aud-data')}, 'audit-result'],
+    'validate':   ['/api/statement-auditor/validate', {entity:v('val-entity'),statements_provided:v('val-stmts'),framework:v('val-framework')}, 'validate-result'],
+    'breaks':     ['/api/statement-auditor/breaks', {statements_data:v('breaks-data')}, 'breaks-result'],
+    'ratios':     ['/api/statement-auditor/ratios', {entity:v('rat-entity'),industry:v('rat-industry'),period:v('rat-period'),financial_data:v('rat-data')}, 'ratios-result'],
+    'lp-audit':   ['/api/statement-auditor/lp-audit', {fund:v('lpa-fund'),lp_name:v('lpa-lp'),period:v('lpa-period'),statement_data:v('lpa-data')}, 'lpa-result'],
+  };
+  const [ep, data, rid] = map[type];
+  post(ep, data, rid);
+}
+</script>
+</body>
+</html>
